@@ -1,0 +1,33 @@
+# Local development only: the app with Postgres and Valkey (Redis-compatible).
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:${HOST_PORT:-8000}:3000"]
+    environment:
+      DATABASE_URL: postgresql://app:local-only@db:5432/app
+      REDIS_URL: redis://cache:6379/0
+    depends_on:
+      db: { condition: service_healthy }
+      cache: { condition: service_healthy }
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: app
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U app"]
+      interval: 2s
+      retries: 20
+
+  cache:
+    image: valkey/valkey:8-alpine
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      retries: 20
+
+volumes:
+  db-data:

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ app_name }}</title>
+  <style>
+    :root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --text:#14181f; --muted:#5b6472; --line:#dfe3e8; --accent:#1f5fd0; --on-accent:#fff; --bad:#b42318; --bad-bg:#fdecea; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#0f1318; --card:#181d24; --text:#eceff3; --muted:#a0a9b6; --line:#2c343e; --accent:#7fb0ff; --on-accent:#0c1a30; --bad:#ffb4ab; --bad-bg:#3b1a17; } }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 system-ui, sans-serif; }
+    main { max-width:680px; margin:0 auto; padding:48px 20px; }
+    h1 { margin:0 0 4px; font-size:2rem; line-height:1.2; }
+    h2 { margin:36px 0 12px; font-size:1.15rem; }
+    p { margin:0; }
+    .muted { color:var(--muted); }
+    .status { display:flex; flex-wrap:wrap; gap:8px 24px; margin:20px 0; padding:0; font-size:.92rem; }
+    .status div { display:flex; gap:6px; }
+    .status dt { color:var(--muted); } .status dd { margin:0; font-weight:600; }
+    form, li { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; }
+    label { display:block; margin-bottom:4px; font-weight:600; font-size:.92rem; }
+    input, textarea { width:100%; margin-bottom:14px; padding:10px 12px; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:8px; }
+    textarea { min-height:92px; resize:vertical; }
+    button { padding:10px 18px; font:inherit; font-weight:600; color:var(--on-accent); background:var(--accent); border:0; border-radius:8px; cursor:pointer; }
+    :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    ul { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+    li p { overflow-wrap:anywhere; white-space:pre-wrap; }
+    .who { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; margin-bottom:4px; font-size:.92rem; }
+    .who strong { overflow-wrap:anywhere; }
+    .error { margin-bottom:16px; padding:12px 14px; color:var(--bad); background:var(--bad-bg); border-radius:8px; }
+    footer { margin-top:40px; font-size:.9rem; } a { color:var(--accent); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>{{ app_name }}</h1>
+  <p class="muted">Leave a message for the next visitor.</p>
+  <dl class="status">
+    <div><dt>Storage</dt><dd>{{ storage }}</dd></div>
+    <div><dt>Cache</dt><dd>{{ "Redis" if cache_on else "Off" }}</dd></div>
+    {% if cache_on and not error %}<div><dt>This list came from</dt><dd>{{ "the cache" if source == "cache" else storage }}</dd></div>{% endif %}
+  </dl>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/messages">
+    <label for="name">Name</label>
+    <input id="name" name="name" maxlength="60" autocomplete="name" value="{{ name }}" required>
+    <label for="body">Message</label>
+    <textarea id="body" name="body" maxlength="500" required>{{ body }}</textarea>
+    <button type="submit">Add message</button>
+  </form>
+  {% if storage == "Memory" or not error or messages %}
+  <h2>Latest messages</h2>
+  {% if messages %}
+  <ul>
+    {% for m in messages %}
+    <li><div class="who"><strong>{{ m.name }}</strong><span class="muted">{{ m.created_at }}</span></div><p>{{ m.body }}</p></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">No messages yet.</p>{% endif %}
+  {% endif %}
+  <footer class="muted">
+    {% if storage == "Memory" %}<p>Messages are kept in memory and disappear on restart. Set <code>DATABASE_URL</code> to keep them.</p>{% endif %}
+    <p><a href="/docs">API docs</a></p>
+  </footer>
+</main>
+</body>
+</html>
